@@ -1,0 +1,108 @@
+﻿services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg17
+    environment:
+      POSTGRES_DB: claimiq
+      POSTGRES_USER: ${DB_USER:-claimiq}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U ${DB_USER:-claimiq} -d claimiq"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  redis:
+    image: redis:7.4.5-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  minio:
+    image: pgsty/silo:latest
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-claimiq-local}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-${DB_PASSWORD:?Set DB_PASSWORD in .env}}
+    volumes: [minio:/data]
+    healthcheck:
+      test: [CMD, mc, ready, local]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  ai:
+    build: ./ai-service
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      AI_KEY: ${AI_KEY:?Set AI_KEY in .env}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+    restart: unless-stopped
+  backend:
+    build: ./backend
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      JDBC_URL: jdbc:postgresql://postgres:5432/claimiq
+      DB_USER: ${DB_USER:-claimiq}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      AI_KEY: ${AI_KEY:?Set AI_KEY in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      AI_URL: http://ai:8000
+      REDIS_RATE_LIMIT: "true"
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_TIMEOUT: 1s
+      SPRING_DATA_REDIS_CONNECT_TIMEOUT: 1s
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-claimiq-local}
+      S3_BUCKET: ${S3_BUCKET:-claimiq-evidence}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-${DB_PASSWORD:?Set DB_PASSWORD in .env}}
+      S3_CREATE_BUCKET: "true"
+      KNOWLEDGE_VECTOR: "true"
+      LLM_URL: ${LLM_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/postgresql
+      SPRING_FLYWAY_OUT_OF_ORDER: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    volumes: [evidence:/app/data/documents]
+    healthcheck:
+      test: [CMD-SHELL, "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080; echo -e \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; head -1 <&3 | grep -q 200'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ["127.0.0.1:5173:8080"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+    restart: unless-stopped
+volumes:
+  postgres:
+  evidence:
+  minio:
+

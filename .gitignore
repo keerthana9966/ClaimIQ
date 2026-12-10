@@ -1,0 +1,11 @@
+.env
+node_modules/
+dist/
+target/
+data/
+__pycache__/
+.pytest_cache/
+.venv/
+*.joblib
+playwright-report/
+test-results/

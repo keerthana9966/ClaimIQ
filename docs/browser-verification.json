@@ -1,0 +1,38 @@
+{
+  "engine": "Chromium",
+  "stats": {
+    "startTime": "2026-12-09T17:27:41.227Z",
+    "duration": 29024.086,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "cases": [
+    {
+      "name": "customer submission, officer decision, duplicate settlement protection, tracking and admin audit",
+      "status": "passed",
+      "duration_ms": 8772
+    },
+    {
+      "name": "high risk claim investigated and returned to officer",
+      "status": "passed",
+      "duration_ms": 8290
+    },
+    {
+      "name": "another customer cannot open a claim or access admin API",
+      "status": "passed",
+      "duration_ms": 1180
+    },
+    {
+      "name": "customer registers, receives an information request and reads a cited policy answer",
+      "status": "passed",
+      "duration_ms": 7756
+    },
+    {
+      "name": "admin creates a product, updates a role and downloads live analytics",
+      "status": "passed",
+      "duration_ms": 1912
+    }
+  ]
+}

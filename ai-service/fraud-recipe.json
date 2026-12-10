@@ -1,0 +1,11 @@
+{
+  "features": "engineered",
+  "strategy": "plain",
+  "cv_ap": 0.39722366080773513,
+  "params": {
+    "C": 20
+  },
+  "family": "logistic",
+  "calibration": "none",
+  "threshold": 0.17858059468302115
+}

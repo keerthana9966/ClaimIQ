@@ -1,0 +1,77 @@
+{
+  "GET admin": {
+    "count": 2,
+    "median_ms": 9.49,
+    "p95_ms": 12.3
+  },
+  "GET analytics": {
+    "count": 2,
+    "median_ms": 17.87,
+    "p95_ms": 23.53
+  },
+  "GET assistant": {
+    "count": 1,
+    "median_ms": 8.79,
+    "p95_ms": 8.79
+  },
+  "GET auth": {
+    "count": 8,
+    "median_ms": 5.57,
+    "p95_ms": 7.92
+  },
+  "GET claims": {
+    "count": 47,
+    "median_ms": 8.42,
+    "p95_ms": 24.95
+  },
+  "GET fraud": {
+    "count": 1,
+    "median_ms": 12.03,
+    "p95_ms": 12.03
+  },
+  "GET notifications": {
+    "count": 1,
+    "median_ms": 5.78,
+    "p95_ms": 5.78
+  },
+  "GET policies": {
+    "count": 2,
+    "median_ms": 6.56,
+    "p95_ms": 7.48
+  },
+  "PATCH admin": {
+    "count": 4,
+    "median_ms": 5.79,
+    "p95_ms": 10.2
+  },
+  "POST assistant": {
+    "count": 5,
+    "median_ms": 7.2,
+    "p95_ms": 9.36
+  },
+  "POST auth": {
+    "count": 7,
+    "median_ms": 317.4,
+    "p95_ms": 327.39
+  },
+  "POST claims": {
+    "count": 27,
+    "median_ms": 10.8,
+    "p95_ms": 67.07
+  },
+  "POST fraud": {
+    "count": 1,
+    "median_ms": 21.17,
+    "p95_ms": 21.17
+  },
+  "POST knowledge": {
+    "count": 1,
+    "median_ms": 45.95,
+    "p95_ms": 45.95
+  },
+  "POST policies": {
+    "count": 1,
+    "median_ms": 24.23,
+    "p95_ms": 24.23
+  }
+}

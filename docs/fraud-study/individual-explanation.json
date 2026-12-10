@@ -1,0 +1,17 @@
+{
+  "row_id": 4318,
+  "reference_log_odds": -2.7938277510672993,
+  "calibrated_probability": 0.047792658169327505,
+  "risk_index": 35,
+  "shap": {
+    "claim_to_limit": 0.07122598103735571,
+    "early_policy_exposure": 0.0,
+    "prior_claim_count": -0.07455378774373092,
+    "duplicate": -0.07524198916785607,
+    "invoice_mismatch": -0.08362754106881103,
+    "missing_documents": -0.16507552496321962,
+    "submission_delay_weeks": 0.11837284462382451,
+    "duplicate_and_mismatch": 0.0,
+    "high_limit_utilization": 0.010816994148443518
+  }
+}

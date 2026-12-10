@@ -1,0 +1,63 @@
+name: ClaimIQ CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr poppler-utils
+      - run: pip install -r ai-service/requirements.txt pytest==8.4.2 httpx==0.28.1
+      - run: python ai-service/fraud_study.py --deploy-recipe ai-service/fraud-recipe.json --artifacts ai-service/artifacts
+      - run: python -m pytest ai-service
+      - run: mvn -B -f backend/pom.xml verify
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend test
+      - run: npx --prefix frontend playwright install --with-deps chromium
+      - run: tests/run-local.sh fraud-browser
+      - run: tests/run-local.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-reports
+          path: |
+            backend/target/surefire-reports/
+            frontend/test-results/
+            docs/fraud-study/evaluation.json
+            docs/retrieval-evaluation.json
+            docs/screenshots/
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          export JWT_SECRET=$(openssl rand -hex 32) AI_KEY=$(openssl rand -hex 24) DB_PASSWORD=$(openssl rand -hex 24)
+          export S3_SECRET_KEY=$(openssl rand -hex 24) DEMO_PASSWORD=$(openssl rand -hex 16) KNOWLEDGE_VECTOR=true
+          docker compose up --build --wait
+          curl -f http://127.0.0.1:5173/actuator/health
+          curl -f http://127.0.0.1:5173/api/v1/products
+          curl -f http://127.0.0.1:8080/v3/api-docs
+          curl -f http://127.0.0.1:8000/health
+          docker compose exec -T postgres psql -U claimiq -d claimiq -c "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
+          python3 tests/smoke_api.py
+          python3 tests/persistence_api.py record /tmp/claimiq-persistence.json
+          docker compose restart postgres redis minio backend
+          docker compose up -d --wait
+          python3 tests/persistence_api.py verify /tmp/claimiq-persistence.json
+      - if: always()
+        run: docker compose down -v

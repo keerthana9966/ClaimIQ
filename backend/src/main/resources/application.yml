@@ -1,0 +1,20 @@
+server:
+  port: ${PORT:8080}
+spring:
+  mvc.problemdetails.enabled: true
+  datasource:
+    url: ${JDBC_URL:jdbc:h2:file:./data/claimiq;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  servlet.multipart:
+    max-file-size: 8MB
+    max-request-size: 9MB
+management.endpoints.web.exposure.include: health
+claimiq:
+  jwt-secret: ${JWT_SECRET:}
+  secure-cookie: ${SECURE_COOKIE:true}
+  demo-password: ${DEMO_PASSWORD:}
+  ai-url: ${AI_URL:http://localhost:8000}
+  ai-key: ${AI_KEY:}
+  documents: ${DOCUMENT_DIR:./data/documents}
+management.health.redis.enabled: ${REDIS_RATE_LIMIT:false}

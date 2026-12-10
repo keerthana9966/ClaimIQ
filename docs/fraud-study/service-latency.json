@@ -1,0 +1,20 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "sklearn": "1.7.2",
+    "lightgbm": "4.6.0",
+    "xgboost": "3.1.2",
+    "catboost": "1.2.8"
+  },
+  "original": {
+    "median_ms": 3.395265499875677,
+    "p95_ms": 7.030735250555152
+  },
+  "selected": {
+    "median_ms": 4.720329000519996,
+    "p95_ms": 6.976352999799924
+  }
+}
