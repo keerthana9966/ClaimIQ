@@ -42,5 +42,5 @@ if ($LASTEXITCODE -ne 0) { throw 'ClaimIQ startup failed. Run docker compose ps 
 docker compose ps
 Write-Host 'Frontend http://localhost:5173'
 Write-Host 'API http://localhost:8080/api/v1'
-Write-Host 'Swagger http://localhost:8080/swagger-ui/index.html'
+Write-Host 'OpenAPI http://localhost:8080/v3/api-docs'
 Write-Host 'AI health http://localhost:8000/health'

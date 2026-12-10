@@ -18,4 +18,4 @@ Routes are prefixed with `/api/v1`. Use `Authorization: Bearer <access token>` f
 
 Claims accept zero-based `page` and exact `status`. Admin users accept zero-based `page`. Analytics accept `category`, `status`, ISO dates `from` and `to`, and `minRisk`. Document upload uses multipart `file` and `kind` fields. Knowledge PDF import uses multipart `file`, `title`, and optional `ownerId`.
 
-Springdoc generates OpenAPI JSON at the backend's `/v3/api-docs` and serves the Swagger UI at `/swagger-ui.html`. Validation and workflow failures use problem details where applicable. Typical statuses include 400 for invalid input, 401 for expired or missing authentication, 403 for disallowed roles, 404 for an inaccessible claim, and 409 for an invalid transition.
+Springdoc generates OpenAPI JSON at the backend's `/v3/api-docs`. Validation and workflow failures use problem details where applicable. Typical statuses include 400 for invalid input, 401 for expired or missing authentication, 403 for disallowed roles, 404 for an inaccessible claim, and 409 for an invalid transition.

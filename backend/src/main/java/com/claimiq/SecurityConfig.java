@@ -64,7 +64,7 @@ class SecurityConfig {
                         .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/register", "/api/v1/auth/login",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout", "/actuator/health",
-                    "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/products").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/fraud/**").hasAnyRole("ADMIN","FRAUD_ANALYST")
