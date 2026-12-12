@@ -20,7 +20,7 @@
 | 8. How does a customer prove ownership? | The API derives the customer ID from the JWT subject and checks the requested resource against it. |
 | 9. How is officer access different? | The backend checks that the claim is assigned to the requesting officer. |
 | 10. What does the analyst control? | The analyst investigates alerts, records notes, and can return a claim to officer review. |
-| 11. How are admin UI actions secured? | Spring Security protects admin routes and application logic checks the role for shared routes. |
+| 11. How are admin UI actions secured? | Spring Security restricts `/api/v1/admin/**` to `ADMIN` and `/api/v1/fraud/**` to `ADMIN`/`FRAUD_ANALYST`; `Support.allow` enforces `ADMIN` on controller endpoints outside `/admin/**` (such as product creation, assignment, and knowledge ingestion) as well as role rules on shared routes. |
 | 12. Why short-lived access tokens? | They reduce how long a stolen bearer token is useful. The decoder also checks current account roles. |
 | 13. How is refresh replay limited? | The server stores the token digest and deletes the old row when issuing a replacement. |
 | 14. Why use CSRF protection? | Browsers automatically send the refresh cookie. A token header is required for auth POSTs. |
@@ -28,17 +28,17 @@
 | 16. What is a document digest used for? | It catches repeat uploads to the same claim and feeds the cross-claim duplication signal. |
 | 17. Why keep OCR fields editable? | OCR and field parsing can misread invoices. Officers may correct values and mark the extraction reviewed. |
 | 18. Which model candidates were compared? | Logistic Regression, Random Forest, LightGBM, XGBoost and CatBoost, with weighting and fold-local oversampling compared. |
-| 19. How are thresholds chosen in evaluation? | A grid search on validation data maximizes F1 for each candidate before held-out evaluation. |
+| 19. How are thresholds chosen in evaluation? | On the 500-row operating-point validation partition, unique score cutoffs are searched to minimize a 5:1 cost (`fp + 5 * fn`, preferring recall on ties); among models within 1 cost unit per 100 claims of the best validation cost, highest validation Average Precision wins. |
 | 20. Which metric matters with imbalance? | Average precision summarizes precision-recall tradeoffs across thresholds; the confusion matrix gives operating-point counts. |
 | 21. What does a SHAP contribution mean? | It attributes a signed change from reference log-odds to an input feature. |
 | 22. Why shouldn't the risk score reject claims? | The model is training-data dependent, evaluated on synthetic data, and intended only for review prioritization. |
-| 23. How do assistant citations work? | The API returns the retrieved passage with its source title and page, and renders those identifiers beside the verbatim excerpt. |
-| 24. When would the assistant abstain? | When retrieved visible passages have no meaningful lexical match to the request. |
+| 23. How do assistant citations work? | `Assistant` appends `[source, p. page]` to the answer and returns `sources` (`source`, `page`, `section`, `text`). For uploaded PDFs the answer includes the verbatim excerpt; the UI also lists `source · p. page` under `Sources for the latest answer`. |
+| 24. When would the assistant abstain? | When neither lexical matching nor the optional pgvector cosine-distance pass (`<= 0.48`) finds a visible passage, when prompt-injection patterns match, when a plan is ambiguous or unknown, or when a coverage question does not match the schedule. |
 | 25. How is private retrieval scoped? | Owner predicates filter database candidates before lexical ranking and vector comparison. |
-| 26. How is external provider output constrained? | The provider may select only known passage numbers. The backend emits the original excerpts. |
-| 27. Which business event drives notifications? | Activation and claim state changes create durable notification rows in the same transaction. |
+| 26. How is external provider output constrained? | `Assistant` uses `AnswerGenerator` (note `PassageSelector` exists as a tested component but is not wired into `Assistant`), sending only public seed `LIMIT`/`DEDUCTIBLE` facts and `validAnswers` and accepting only `"S1"` with a verbatim match in `approvedSentences`. |
+| 27. Which business event drives notifications? | Policy activation, cancellation, claim state transitions, and scheduled expiry/7-day expiry reminders (`PolicyMaintenance`) create durable notification rows inside their transactions. |
 | 28. How do you define approval rate? | Approved, partially approved, and settled counts divided by those outcomes plus rejections. |
 | 29. Why JDBC for this implementation? | Explicit SQL makes the locking, guarded updates and reporting queries easy to inspect. |
-| 30. What does the deployment test cover? | The CI Compose job builds images, starts the dependency graph, and makes gateway health and catalog requests. |
+| 30. What does the deployment test cover? | The CI Compose job builds images, starts the dependency graph, checks gateway/OpenAPI/AI health and `pgvector`, runs `tests/smoke_api.py`, and verifies claim/evidence persistence across container restarts (`tests/persistence_api.py`). |
 | 31. What do you test outside the browser? | MockMvc tests permissions, token rotation, eligibility and settlement. Pytest exercises OCR, inference and validation. |
 | 32. What would you validate before real deployment? | Threat model, tenant boundaries, malware handling, evidence retention, operational availability, real model performance, and domain-specific workflows. |

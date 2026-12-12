@@ -4,6 +4,50 @@
 
 ClaimIQ is a portfolio application for simulated insurance operations. A customer can activate coverage, file a claim with evidence, and track its decision. Claims officers review evidence and eligibility, fraud analysts investigate flagged claims, and administrators manage operations and reporting.
 
+> **Synthetic simulation notice:** All insurance products, policies, claims, invoices, fraud labels, and settlement transactions in ClaimIQ are synthetic data and simulated workflows. No real insurer data or financial payouts are used.
+
+## The problem
+
+Insurance claim workflows span document intake, policy eligibility rules, OCR extraction, fraud triage, settlement accounting, and policyholder questions. Coupling slow OCR or ML calls to HTTP requests creates timeouts, naive settlement updates risk double-spending coverage under concurrent approvals, and unconstrained LLM responses can invent policy terms.
+
+## The solution
+
+ClaimIQ separates a transactional Java 21 / Spring Boot core from a stateless Python FastAPI intelligence service:
+
+- **Immediate claim intake with leased background jobs:** Submissions commit eligibility findings and a `PENDING` job in one transaction, while a scheduled worker leases jobs for Tesseract/Poppler OCR and calibrated fraud scoring (`PENDING_MANUAL` fallback if the AI service is unavailable).
+- **Concurrency-safe decisions and settlements:** Row locks (`SELECT ... FOR UPDATE`) and conditional balance updates prevent double submissions, over-reserved approvals, and duplicate settlements.
+- **Human-in-the-loop fraud triage:** A validation-selected model assigns a 1–100 review-priority index with four signed SHAP contributions to route alerts to analysts—never to auto-reject claims.
+- **Retrieval-first Policy Assistant:** Answers come from database schedules and owner-scoped uploaded PDFs with `[source, p. page]` citations, plus an optional HTTPS provider restricted to approved schedule wording.
+
+## Features and screenshots
+
+- **Customer portal and live timeline:** Activate simulated plans, submit claims through a 5-step wizard, upload PDF/PNG/JPEG evidence (SHA-256 hashed), and track every status change.
+
+  ![ClaimIQ customer claim timeline](docs/screenshots/claim-timeline.png)
+
+- **Officer review and transactional settlement:** Inspect 9 deterministic eligibility rules, edit or verify OCR-extracted invoice fields, view risk factors, approve (with deductible and coverage checks), or request more information.
+- **Fraud analyst triage:** Review high-risk alerts, inspect signed SHAP log-odds contributions, record investigation notes, and return cleared claims to officer review.
+
+  ![ClaimIQ fraud analyst investigation](docs/screenshots/fraud-investigation.png)
+
+- **Role-scoped analytics, CSV export, and audit log:** Filter KPIs and seven charts by date, category, status, and minimum risk, export filtered claims as CSV, and inspect immutable audit entries.
+
+  ![ClaimIQ operations dashboard](docs/screenshots/operations-overview.png)
+
+- **Policy Assistant (ClaimIQ Copilot):** Ask coverage, deductible, document, or conditional reimbursement questions with persisted conversation history, source citations, and private owner-scoped PDF retrieval.
+
+  ![ClaimIQ Policy Assistant](docs/screenshots/policy-assistant.png)
+
+## Key engineering decisions and trade-offs
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| **Modular Spring monolith + FastAPI AI service** | Policy, claim, audit, and notification rows commit in one ACID transaction while isolating Python OCR/ML dependencies (`tesseract`, `poppler`, `scikit-learn`). | Adds internal HTTP calls and retry handling between Java and Python instead of a single runtime. |
+| **PostgreSQL-backed `processing_jobs` table instead of a message broker** | 15-minute job leases and bounded retries (`3` attempts -> `PENDING_MANUAL`) recover crashed jobs without running RabbitMQ or Kafka. | 3-second `@Scheduled` polling adds slight latency compared with push-based queues. |
+| **Explicit `JdbcTemplate` SQL instead of JPA/ORM** | Makes `SELECT ... FOR UPDATE` row locks, conditional `remaining >= ?` updates, and analytics aggregations explicit and easy to audit. | More manual SQL mapping and dialect care between H2 (tests) and PostgreSQL (production). |
+| **Validation-selected Logistic Regression (5:1 miss/alert cost) for review routing only** | Calibrated probabilities and exact linear SHAP explanations (`docs/fraud-study/REPORT.md`); on 5,000 synthetic rows, paired AP change vs. LightGBM was inconclusive (`-0.013` to `+0.056`), so scores prioritize review rather than auto-rejecting. | Extra 44 alerts per 1,000 claims on the benchmark vs. original LightGBM require analyst review capacity. |
+| **Retrieval-first Copilot with constrained optional LLM** | Prevents fabricated policy terms by grounding answers in schedules/owner-scoped PDFs and restricting any external provider to approved sentences (`AnswerGenerator`). | Cannot answer open-ended general insurance questions outside seeded schedules and uploaded PDFs. |
+
 ## Quick start
 
 On Windows, open Docker Desktop in Linux container mode and run the included script in PowerShell:
@@ -66,10 +110,6 @@ The native stack passed PostgreSQL and pgvector migrations, a Redis-backed API r
 - [Demo walkthrough](docs/DEMO_SCRIPT.md)
 - [Interview guide and resume bullets](docs/INTERVIEW_GUIDE.md)
 - [Implementation status and remaining work](PROGRESS.md)
-
-![ClaimIQ operations dashboard](docs/screenshots/operations-overview.png)
-
-![ClaimIQ customer claim timeline](docs/screenshots/claim-timeline.png)
 
 ## Policy Assistant
 
