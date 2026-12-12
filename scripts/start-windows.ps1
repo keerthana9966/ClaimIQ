@@ -37,10 +37,25 @@ if (-not (Test-Path -LiteralPath '.env')) {
     throw 'Set a DEMO_PASSWORD in your existing .env, then run this command again.'
 }
 
+function Get-ClaimIQHostPort([string]$Service, [int]$ContainerPort, [string]$EnvVar, [int]$DefaultPort) {
+    $published = (docker compose port $Service $ContainerPort 2>$null | Select-Object -First 1)
+    if ($LASTEXITCODE -eq 0 -and $published -match ':(\d+)$') {
+        return $Matches[1]
+    }
+    $fromEnv = [Environment]::GetEnvironmentVariable($EnvVar)
+    if ($fromEnv) { return $fromEnv }
+    $match = Select-String -LiteralPath '.env' -Pattern "^$EnvVar=(\d+)\s*$" | Select-Object -First 1
+    if ($match) { return $match.Matches[0].Groups[1].Value }
+    return "$DefaultPort"
+}
+
 docker compose up --build --wait
 if ($LASTEXITCODE -ne 0) { throw 'ClaimIQ startup failed. Run docker compose ps and docker compose logs --tail 150.' }
 docker compose ps
-Write-Host 'Frontend http://localhost:5173'
-Write-Host 'API http://localhost:8080/api/v1'
-Write-Host 'Swagger http://localhost:8080/swagger-ui/index.html'
-Write-Host 'AI health http://localhost:8000/health'
+$webPort = Get-ClaimIQHostPort 'frontend' 8080 'WEB_PORT' 5173
+$apiPort = Get-ClaimIQHostPort 'backend' 8080 'API_PORT' 8080
+$aiPort = Get-ClaimIQHostPort 'ai' 8000 'AI_PORT' 8000
+Write-Host "Frontend http://localhost:$webPort"
+Write-Host "API http://localhost:$apiPort/api/v1"
+Write-Host "OpenAPI http://localhost:$apiPort/v3/api-docs"
+Write-Host "AI health http://localhost:$aiPort/health"

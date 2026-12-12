@@ -20,7 +20,7 @@ The script generates a new `.env` when absent and leaves existing settings intac
 |---|---|
 | Frontend | <http://localhost:5173> |
 | API | <http://localhost:8080/api/v1/products> |
-| Swagger | <http://localhost:8080/swagger-ui/index.html> |
+| OpenAPI JSON | <http://localhost:8080/v3/api-docs> |
 | AI liveness | <http://localhost:8000/health> |
 | AI readiness | <http://localhost:8000/ready> |
 

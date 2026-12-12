@@ -29,7 +29,7 @@ class Assistant {
         this.knowledge=knowledge;
         this.generator=generator;
     }
-    record Question(UUID sessionId,@NotBlank @Size(max=800) String question, boolean useProvider) {}
+    record Question(UUID sessionId,@NotBlank @Size(max=800) String question, Boolean useProvider) {}
     record Passage(String source,int page,String section,String text) {}
     record Reply(UUID sessionId,String mode,String answer,List<Passage> sources,List<String> followUps) {}
 
@@ -47,7 +47,7 @@ class Assistant {
                 session,actor(jwt)).get("context_product_id");
         }
         db.update("insert into chat_messages(session_id,speaker,content) values (?,'CUSTOMER',?)",session,question);
-        var result=answer(actor(jwt),session,question,previousProduct,input.useProvider());
+        var result=answer(actor(jwt),session,question,previousProduct,Boolean.TRUE.equals(input.useProvider()));
         if(result.context()!=null || result.text().startsWith("Which insurance plan")) db.update("update chat_sessions set context_product_id=? where id=?",result.context(),session);
         db.update("insert into chat_messages(session_id,speaker,content) values (?,'ASSISTANT',?)",session,result.text());
         return new Reply(session,result.mode(),result.text(),result.sources(),

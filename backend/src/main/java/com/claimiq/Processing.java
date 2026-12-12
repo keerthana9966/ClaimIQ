@@ -1,7 +1,7 @@
 package com.claimiq;
 
 import static com.claimiq.Support.*;
-import com.fasterxml.jackson.databind.*;
+import tools.jackson.databind.*;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;

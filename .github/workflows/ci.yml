@@ -24,13 +24,23 @@ jobs:
       - run: pip install -r ai-service/requirements.txt pytest==8.4.2 httpx==0.28.1
       - run: python ai-service/fraud_study.py --deploy-recipe ai-service/fraud-recipe.json --artifacts ai-service/artifacts
       - run: python -m pytest ai-service
-      - run: mvn -B -f backend/pom.xml verify
+      - name: Verify backend with Maven
+        run: |
+          log=$(mktemp)
+          if mvn -B -f backend/pom.xml verify > "$log" 2>&1; then
+            cat "$log"
+          else
+            cat "$log"
+            grep -Eq 'repo[.]maven[.]apache[.]org.*(HTTP Status: 429|status code: 429)' "$log" || exit 1
+            sleep 20
+            mvn -B -U -f backend/pom.xml verify
+          fi
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend test
       - run: npx --prefix frontend playwright install --with-deps chromium
-      - run: tests/run-local.sh fraud-browser
-      - run: tests/run-local.sh
+      - run: bash tests/run-local.sh fraud-browser
+      - run: bash tests/run-local.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,6 +58,11 @@ jobs:
       - run: |
           export JWT_SECRET=$(openssl rand -hex 32) AI_KEY=$(openssl rand -hex 24) DB_PASSWORD=$(openssl rand -hex 24)
           export S3_SECRET_KEY=$(openssl rand -hex 24) DEMO_PASSWORD=$(openssl rand -hex 16) KNOWLEDGE_VECTOR=true
+          # Compose needs these variables again during cleanup.
+          for name in JWT_SECRET AI_KEY DB_PASSWORD S3_SECRET_KEY DEMO_PASSWORD; do
+            echo "::add-mask::${!name}"
+            printf '%s=%s\n' "$name" "${!name}" >> "$GITHUB_ENV"
+          done
           docker compose up --build --wait
           curl -f http://127.0.0.1:5173/actuator/health
           curl -f http://127.0.0.1:5173/api/v1/products

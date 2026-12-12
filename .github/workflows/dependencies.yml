@@ -15,12 +15,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - id: cache-week
+        run: echo "week=$(date -u '+%Y-%U')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ steps.cache-week.outputs.week }}
+          restore-keys: |
+            dependency-check-data-${{ runner.os }}-
       - run: npm --prefix frontend audit --audit-level=high
       - if: always()
         run: |
           pip install pip-audit==2.9.0
           pip-audit -r ai-service/requirements.txt
       - if: always()
-        run: mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:12.1.8:check -DfailBuildOnCVSS=8 -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+        run: mvn -B -f backend/pom.xml org.owasp:dependency-check-maven:12.2.2:check -DfailBuildOnCVSS=8 -DnvdApiKeyEnvironmentVariable=NVD_API_KEY -DdataDirectory="$HOME/.cache/dependency-check-data"
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}

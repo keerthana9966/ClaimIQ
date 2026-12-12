@@ -111,7 +111,7 @@ class Documents {
 
     @PatchMapping("/{document}") @Transactional
     void verify(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID id,@PathVariable UUID document,
-                @RequestBody Map<String,Object> fields) throws com.fasterxml.jackson.core.JsonProcessingException {
+                @RequestBody Map<String,Object> fields) throws tools.jackson.core.JacksonException {
         allow(jwt,"ADMIN","CLAIMS_OFFICER");
         claims.access(jwt,id,true);
         var clean=new LinkedHashMap<String,Object>();
@@ -123,7 +123,7 @@ class Documents {
             }
         }
         require(db.update("update claim_documents set extraction=?,reviewed=true where claim_id=? and id=?",
-            new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(clean),id,document)==1,NOT_FOUND,"Document not found");
+            new tools.jackson.databind.ObjectMapper().writeValueAsString(clean),id,document)==1,NOT_FOUND,"Document not found");
         audit(db,jwt,"DOCUMENT_REVIEWED",id,document.toString());
     }
 }
