@@ -29,7 +29,7 @@ For manual setup:
 
 All demo accounts use the password you set in `DEMO_PASSWORD`. To populate a dedicated demo database with example claims, run `python3 scripts/demo-data.py --demo-only` with `DEMO_PASSWORD` exported. Demo seeding is disabled when the Spring profile includes `prod`. Policy purchase and settlement are simulations. All supplied invoices, training rows, and screenshots use synthetic data.
 
-The backend products endpoint is <http://localhost:8080/api/v1/products>. OpenAPI JSON is at <http://localhost:8080/v3/api-docs>, and the AI readiness endpoint is at <http://localhost:8000/ready>.
+The backend products endpoint is <http://localhost:8080/api/v1/products>. OpenAPI JSON is at <http://localhost:8080/v3/api-docs>, and the AI readiness endpoint is at <http://localhost:8000/ready>. To avoid host port clashes with another local app, set `WEB_PORT` (default `5173`), `API_PORT` (default `8080`), and `AI_PORT` (default `8000`) in `.env` before starting Docker Compose.
 
 ## What you can demonstrate
 
